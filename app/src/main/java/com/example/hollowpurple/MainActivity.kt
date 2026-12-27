@@ -1,3 +1,4 @@
+
 package com.example.hollowpurple
 
 import android.Manifest
@@ -17,6 +18,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -33,7 +36,7 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import java.util.concurrent.Executors
-import kotlin.math.max
+import kotlin.math.hypot
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +48,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun HollowPurpleApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
+
     var granted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -55,6 +59,9 @@ fun HollowPurpleApp() {
 
     var handStatus by remember { mutableStateOf("Starting hand tracker...") }
     var fingerInfo by remember { mutableStateOf("") }
+
+    var indexPoint by remember { mutableStateOf<Offset?>(null) }
+    var middlePoint by remember { mutableStateOf<Offset?>(null) }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -78,6 +85,7 @@ fun HollowPurpleApp() {
 
                     val executor = Executors.newSingleThreadExecutor()
                     val mainHandler = Handler(Looper.getMainLooper())
+
                     val providerFuture =
                         ProcessCameraProvider.getInstance(ctx)
 
@@ -126,6 +134,7 @@ fun HollowPurpleApp() {
                                         for (x in 0 until width) {
                                             val i = y * plane.rowStride +
                                                 x * plane.pixelStride
+
                                             val r = bytes[i].toInt() and 255
                                             val g = bytes[i + 1].toInt() and 255
                                             val b = bytes[i + 2].toInt() and 255
@@ -142,6 +151,7 @@ fun HollowPurpleApp() {
                                     val raw = Bitmap.createBitmap(
                                         width, height, Bitmap.Config.ARGB_8888
                                     )
+
                                     raw.setPixels(
                                         pixels, 0, width, 0, 0, width, height
                                     )
@@ -181,19 +191,32 @@ fun HollowPurpleApp() {
                                         mainHandler.post {
                                             handStatus = "HAND DETECTED"
                                             fingerInfo = message
+
+                                            indexPoint = Offset(
+                                                index.x(), index.y()
+                                            )
+
+                                            middlePoint = Offset(
+                                                middle.x(), middle.y()
+                                            )
                                         }
                                     } else {
                                         mainHandler.post {
-                                            handStatus = "Show your hand to the camera"
+                                            handStatus =
+                                                "Show your hand to the camera"
                                             fingerInfo = ""
+                                            indexPoint = null
+                                            middlePoint = null
                                         }
                                     }
 
                                     if (bitmap !== raw) bitmap.recycle()
                                     raw.recycle()
+
                                 } catch (e: Exception) {
                                     mainHandler.post {
-                                        handStatus = "Tracker error: ${e.message}"
+                                        handStatus =
+                                            "Tracker error: ${e.message}"
                                     }
                                 } finally {
                                     image.close()
@@ -201,6 +224,7 @@ fun HollowPurpleApp() {
                             }
 
                             provider.unbindAll()
+
                             provider.bindToLifecycle(
                                 context as ComponentActivity,
                                 CameraSelector.DEFAULT_BACK_CAMERA,
@@ -221,6 +245,105 @@ fun HollowPurpleApp() {
             )
         }
 
+        // ENERGY ORB OVERLAY
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val index = indexPoint
+            val middle = middlePoint
+
+            if (index != null && middle != null) {
+                val indexCenter = Offset(
+                    index.x * size.width,
+                    index.y * size.height
+                )
+
+                val middleCenter = Offset(
+                    middle.x * size.width,
+                    middle.y * size.height
+                )
+
+                val distance = hypot(
+                    index.x - middle.x,
+                    index.y - middle.y
+                )
+
+                val fused = distance < 0.16f
+
+                if (fused) {
+                    val center = Offset(
+                        (indexCenter.x + middleCenter.x) / 2f,
+                        (indexCenter.y + middleCenter.y) / 2f
+                    )
+
+                    // PURPLE FUSION
+                    drawCircle(
+                        Color(0xFF8A2BFF).copy(alpha = 0.16f),
+                        radius = 105f,
+                        center = center
+                    )
+                    drawCircle(
+                        Color(0xFFB44AFF).copy(alpha = 0.3f),
+                        radius = 70f,
+                        center = center
+                    )
+                    drawCircle(
+                        Color(0xFFD9A0FF),
+                        radius = 36f,
+                        center = center
+                    )
+                    drawCircle(
+                        Color.White,
+                        radius = 15f,
+                        center = center
+                    )
+
+                } else {
+                    // BLUE INDEX ORB
+                    drawCircle(
+                        Color.Blue.copy(alpha = 0.18f),
+                        radius = 65f,
+                        center = indexCenter
+                    )
+                    drawCircle(
+                        Color(0xFF168BFF).copy(alpha = 0.45f),
+                        radius = 40f,
+                        center = indexCenter
+                    )
+                    drawCircle(
+                        Color(0xFF54C8FF),
+                        radius = 22f,
+                        center = indexCenter
+                    )
+                    drawCircle(
+                        Color.White,
+                        radius = 9f,
+                        center = indexCenter
+                    )
+
+                    // RED MIDDLE ORB
+                    drawCircle(
+                        Color.Red.copy(alpha = 0.18f),
+                        radius = 65f,
+                        center = middleCenter
+                    )
+                    drawCircle(
+                        Color(0xFFFF3030).copy(alpha = 0.45f),
+                        radius = 40f,
+                        center = middleCenter
+                    )
+                    drawCircle(
+                        Color(0xFFFF5555),
+                        radius = 22f,
+                        center = middleCenter
+                    )
+                    drawCircle(
+                        Color.White,
+                        radius = 9f,
+                        center = middleCenter
+                    )
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -232,10 +355,17 @@ fun HollowPurpleApp() {
                 color = Color(0xFFCE8AFF),
                 style = MaterialTheme.typography.headlineMedium
             )
+
             Spacer(Modifier.height(12.dp))
+
             Text(handStatus, color = Color.White)
+
             Spacer(Modifier.height(8.dp))
-            Text(fingerInfo, color = Color(0xFFBDA5FF))
+
+            Text(
+                fingerInfo,
+                color = Color(0xFFBDA5FF)
+            )
         }
     }
 }
