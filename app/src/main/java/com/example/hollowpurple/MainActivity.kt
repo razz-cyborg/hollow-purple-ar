@@ -119,7 +119,7 @@ fun HollowPurpleApp() {
                                 )
                                 .build()
 
-                            analysis.setAnalyzer(executor) { image ->
+                            analysis.setAnalyzer(executor) { image: androidx.camera.core.ImageProxy ->
                                 try {
                                     val plane = image.planes[0]
                                     val buffer = plane.buffer
