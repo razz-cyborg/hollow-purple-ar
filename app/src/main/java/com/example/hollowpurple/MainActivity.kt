@@ -77,8 +77,8 @@ fun HollowPurpleApp() {
             .background(Color(0xFF080014))
     ) {
         if (granted) {
-            AndroidView<PreviewView>(
-                factory = { ctx: android.content.Context ->
+            AndroidView(
+                factory = { ctx ->
                     val view = PreviewView(ctx).apply {
                         scaleType = PreviewView.ScaleType.FILL_CENTER
                     }
@@ -119,7 +119,7 @@ fun HollowPurpleApp() {
                                 )
                                 .build()
 
-                            analysis.setAnalyzer(executor) { image: androidx.camera.core.ImageProxy ->
+                            analysis.setAnalyzer(executor) { image ->
                                 try {
                                     val plane = image.planes[0]
                                     val buffer = plane.buffer
@@ -178,55 +178,8 @@ fun HollowPurpleApp() {
                                     val hand = result.landmarks().firstOrNull()
 
                                     if (hand != null && hand.size > 12) {
-                                            val index = hand[8]
-                                                val middle = hand[12]
-                                                
-                                                    val indexRaised = index.y() < hand[6].y()
-                                                        val middleRaised = middle.y() < hand[10].y()
-                                                        
-                                                            val message = String.format(
-                                                                        java.util.Locale.US,
-                                                                                "Index: %s | Middle: %s",
-                                                                                        if (indexRaised) "UP" else "DOWN",
-                                                                                                if (middleRaised) "UP" else "DOWN"
-                                                             )
-                                                             
-                                                                 mainHandler.post {
-                                                                            handStatus = "HAND DETECTED"
-                                                                                    fingerInfo = message
-                                                                                    
-                                                                                            indexPoint = if (indexRaised)
-                                                                                                        Offset(index.x(), index.y()) else null
-                                                                                                        
-                                                                                                                middlePoint = if (middleRaised)
-                                                                                                                            Offset(middle.x(), middle.y()) else null
-                                                                                                                                }
-                                                                                                                                } {
-                                            val index = hand[8]
-                                                val middle = hand[12]
-
-                                                    val indexRaised = index.y() < hand[6].y()
-                                                        val middleRaised = middle.y() < hand[10].y()
-
-                                                            val message = String.format(
-                                                                        java.util.Locale.US,
-                                                                                "Index: %s | Middle: %s",
-                                                                                        if (indexRaised) "UP" else "DOWN",
-                                                                                                if (middleRaised) "UP" else "DOWN"
-                                                            )
-
-                                                                mainHandler.post {
-                                                                            handStatus = "HAND DETECTED"
-                                                                                    fingerInfo = message
-
-                                                                                            indexPoint = if (indexRaised)
-                                                                                                        Offset(index.x(), index.y()) else null
-
-                                                                                                                middlePoint = if (middleRaised)
-                                                                                                                            Offset(middle.x(), middle.y()) else null
-                                                                }
-                                    }
-                                                            )
+                                        val index = hand[8]
+                                        val middle = hand[12]
 
                                         val message = String.format(
                                             java.util.Locale.US,
