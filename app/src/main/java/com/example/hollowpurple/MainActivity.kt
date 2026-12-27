@@ -78,7 +78,7 @@ fun HollowPurpleApp() {
     ) {
         if (granted) {
             AndroidView(
-                factory = { ctx ->
+                factory = { ctx: android.content.Context ->
                     val view = PreviewView(ctx).apply {
                         scaleType = PreviewView.ScaleType.FILL_CENTER
                     }
